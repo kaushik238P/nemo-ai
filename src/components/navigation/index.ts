@@ -1,0 +1,1 @@
+export { NemoTabBar } from './NemoTabBar';

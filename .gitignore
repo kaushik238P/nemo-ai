@@ -31,7 +31,11 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
 .env*.local
+backend/.env
+backend/.venv/
+backend/**/__pycache__/
 
 # typescript
 *.tsbuildinfo
@@ -39,3 +43,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# raw source screenshots (keep only extracted transparent Nemo assets in git)
+assets/nemo/Screenshot*.png
