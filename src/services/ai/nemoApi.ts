@@ -22,7 +22,8 @@ const ALLOWED_EXPENSE_CATEGORIES: ReadonlySet<ExpenseCategory> = new Set([
 
 const MIN_BUDGET_LIMIT = 1;
 const MAX_BUDGET_LIMIT = 10_000_000;
-const REQUEST_TIMEOUT_MS = 28_000;
+// Render Free tier cold starts can take ~30–60s after idle spin-down.
+const REQUEST_TIMEOUT_MS = 65_000;
 
 /**
  * Only the public server URL may appear in Expo config/env.
@@ -195,6 +196,15 @@ export async function sendNemoChatRequest(
       } catch {
         // Ignore JSON parse failure on non-JSON error body
       }
+      if (res.status === 502 || res.status === 503 || res.status === 504) {
+        return {
+          ok: false,
+          error:
+            detail ||
+            'Nemo AI server is waking up or temporarily unavailable. Please try again in a moment.',
+          status: res.status,
+        };
+      }
       return { ok: false, error: detail, status: res.status };
     }
 
@@ -224,12 +234,17 @@ export async function sendNemoChatRequest(
     if (err instanceof Error && err.name === 'AbortError') {
       return {
         ok: false,
-        error: 'Request timed out while waiting for Nemo AI. Please try again.',
+        error:
+          'Nemo AI took longer than expected to respond (the server may still be waking up). Please try again in a few seconds.',
       };
     }
+    const baseUrl = getNemoApiBaseUrl();
+    const isLocal = baseUrl.includes('localhost') || baseUrl.includes('10.0.2.2');
     return {
       ok: false,
-      error: `Couldn't reach the Nemo AI backend at ${getNemoApiBaseUrl()}. Make sure FastAPI is running.`,
+      error: isLocal
+        ? `Couldn't reach the local Nemo AI backend at ${baseUrl}. Make sure FastAPI is running.`
+        : `Couldn't reach Nemo AI right now (${baseUrl}). Check your internet connection or try again in a moment.`,
     };
   } finally {
     clearTimeout(timeoutId);
